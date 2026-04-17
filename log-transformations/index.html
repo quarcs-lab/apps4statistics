@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log Transformations · Interactive Apps to Learn Statistics</title>
+  <meta name="description" content="An interactive dashboard explaining why log transformations are useful: how they tame right-skewed distributions, reduce the influence of outliers, and turn hockey-stick growth into straight lines.">
+
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="./styles.css">
+
+  <!-- Plotly basic bundle (~800 KB): scatter, bar, histogram, box. Pinned for reproducibility. -->
+  <script src="https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.32.0/plotly-basic.min.js"
+          charset="utf-8"></script>
+
+  <script src="./data/gdp.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#section-1">Skip to first section</a>
+
+  <main class="site dashboard">
+    <header class="site-header">
+      <p><a href="../">&larr; All apps</a></p>
+      <h1>Log Transformations</h1>
+      <p class="lead">
+        Why do statisticians and data analysts reach for the logarithm so often?
+        This dashboard answers that question in three short sections — each with a
+        live plot, a few sliders, and a takeaway. Drag the controls, watch the
+        picture change, and read the numbers update in real time.
+      </p>
+    </header>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 1 — Right-skewed distributions                       -->
+    <!-- ============================================================ -->
+    <section id="section-1" aria-labelledby="s1-heading">
+      <h2 id="s1-heading">1. Right-skewed distributions</h2>
+      <p>
+        Income, wealth, city populations, firm sizes — these distributions all
+        share a long right tail of very large values. The tail pulls the mean far
+        above the median and makes the histogram unreadable. A
+        <strong>log transformation</strong> rescales the data so that
+        multiplicative differences become additive, and a lognormal distribution
+        becomes a clean, symmetric bell.
+      </p>
+
+      <div class="callout">
+        <strong>How to read the pictures below.</strong>
+        We simulate the income of <em>n</em> households. <strong>Each blue dot is one
+        household</strong>; its position on the x-axis is that household's income. The
+        small vertical scatter has no meaning — it just keeps dots from piling up on top of
+        each other. Where the dots cluster densely, many households earn near that income;
+        where the dots are sparse, few households do. The
+        <span style="color:var(--c-vermilion);font-weight:600">solid red line</span> marks the
+        <strong>mean</strong>; the
+        <span style="color:var(--c-green);font-weight:600">dashed green line</span> marks the
+        <strong>median</strong>. When the two lines sit on top of each other, the
+        distribution is symmetric; when the red line sits to the right of the green line, the
+        distribution is right-skewed.
+      </div>
+
+      <div class="controls" role="group" aria-label="Section 1 controls">
+        <div class="control">
+          <label for="s1-mu">μ (mean of log-income)
+            <output for="s1-mu" id="s1-mu-out">10.00</output>
+          </label>
+          <input type="range" id="s1-mu" min="8" max="12" step="0.1" value="10">
+          <span class="hint">Higher μ shifts the whole distribution to higher incomes.</span>
+        </div>
+        <div class="control">
+          <label for="s1-sigma">σ (sd of log-income)
+            <output for="s1-sigma" id="s1-sigma-out">0.70</output>
+          </label>
+          <input type="range" id="s1-sigma" min="0.10" max="1.50" step="0.05" value="0.70">
+          <span class="hint">Higher σ means more inequality and a heavier right tail.</span>
+        </div>
+        <div class="control">
+          <label for="s1-n">Sample size n
+            <output for="s1-n" id="s1-n-out">100</output>
+          </label>
+          <input type="range" id="s1-n" min="50" max="5000" step="10" value="100">
+          <span class="hint">Start small to see individual households; slide right for a denser cloud.</span>
+        </div>
+        <div class="control">
+          <span class="control-label" id="s1-base-label" style="font-weight:600;font-size:.9rem">Log base</span>
+          <div class="radio-group" role="radiogroup" aria-labelledby="s1-base-label">
+            <label><input type="radio" name="s1-base" value="e" checked> ln (e)</label>
+            <label><input type="radio" name="s1-base" value="10"> log<sub>10</sub></label>
+            <label><input type="radio" name="s1-base" value="2"> log<sub>2</sub></label>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label" style="font-weight:600;font-size:.9rem">Quick scenarios</span>
+          <div class="button-row">
+            <button type="button" class="btn" data-s1-preset="low">Low inequality</button>
+            <button type="button" class="btn" data-s1-preset="high">High inequality</button>
+            <button type="button" class="btn" data-s1-preset="pareto">Pareto-like tail</button>
+            <button type="button" class="btn" id="s1-reseed">Reseed</button>
+          </div>
+        </div>
+      </div>
+
+      <h3>Every household as a dot</h3>
+      <div class="plot-grid plot-grid-2">
+        <figure>
+          <figcaption>
+            <strong>Raw income</strong>, <code>x ~ Lognormal(μ, σ)</code>.
+            Each dot is one household. Notice how the dots cluster densely at low incomes
+            but spread out into a sparse tail of high earners on the right — that long tail
+            pulls the mean (red) far above the median (green).
+          </figcaption>
+          <div id="s1-plot-raw" class="plot"
+               aria-label="Strip plot of raw simulated incomes with vertical lines marking the mean and median"></div>
+          <p class="sr-only" id="s1-plot-raw-summary">
+            On the raw scale the dots cluster on the left and spread into a long sparse tail to the right; the mean line sits well above the median line.
+          </p>
+        </figure>
+        <figure>
+          <figcaption>
+            <strong>Log income</strong>, <code>log(x)</code>. Same households, plotted on a
+            log scale. The cluster is now roughly symmetric, and the mean and median lines
+            sit on top of each other.
+          </figcaption>
+          <div id="s1-plot-log" class="plot"
+               aria-label="Strip plot of log-transformed incomes; the cloud is roughly symmetric and the mean and median lines overlap"></div>
+          <p class="sr-only" id="s1-plot-log-summary">
+            On the log scale the cloud of dots is roughly symmetric and the mean and median lines essentially coincide.
+          </p>
+        </figure>
+      </div>
+
+      <h3>The same households, summarized as a box plot</h3>
+      <div class="callout">
+        <strong>How to read a box plot.</strong>
+        The shaded box covers the middle 50% of households (from the 25th percentile, Q1,
+        to the 75th percentile, Q3). The vertical line inside the box is the
+        <strong>median</strong>. The thin <strong>whiskers</strong> reach out to the
+        typical range (Tukey's rule: 1.5 × the box width). Any household beyond the
+        whiskers shows up as an individual
+        <span style="color:var(--c-vermilion);font-weight:600">red dot</span> — those are
+        the outliers per the rule. For a right-skewed distribution, look for: median sitting
+        <em>low</em> in the box, an upper whisker much longer than the lower whisker, and
+        upper outlier dots.
+      </div>
+      <div class="plot-grid plot-grid-2">
+        <figure>
+          <figcaption>
+            <strong>Raw scale.</strong> The classic signature of right-skewness: median
+            line low in the box, long upper whisker, and several upper outlier dots in red.
+          </figcaption>
+          <div id="s1-box-raw" class="plot plot-short"
+               aria-label="Horizontal box plot of raw incomes; asymmetric whiskers and a median sitting low in the box reveal right-skewness"></div>
+        </figure>
+        <figure>
+          <figcaption>
+            <strong>Log scale.</strong> A symmetric box: median in the middle, whiskers of
+            roughly equal length, and few or no outlier dots.
+          </figcaption>
+          <div id="s1-box-log" class="plot plot-short"
+               aria-label="Horizontal box plot of log-transformed incomes; symmetric box with median centered"></div>
+        </figure>
+      </div>
+
+      <div class="readout" aria-live="polite">
+        <table class="stat-table">
+          <thead>
+            <tr><th>Statistic</th><th class="num">Raw scale</th><th class="num">Log scale</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Mean</td>
+              <td class="num" id="s1-mean-raw">—</td>
+              <td class="num" id="s1-mean-log">—</td></tr>
+            <tr><td>Median</td>
+              <td class="num" id="s1-median-raw">—</td>
+              <td class="num" id="s1-median-log">—</td></tr>
+            <tr class="headline"><td>Mean − median gap</td>
+              <td class="num" id="s1-gap-raw">—</td>
+              <td class="num" id="s1-gap-log">—</td></tr>
+            <tr><td>Sample skewness</td>
+              <td class="num" id="s1-skew-raw">—</td>
+              <td class="num" id="s1-skew-log">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="takeaway">
+        <h3>Takeaway</h3>
+        <p>A right-skewed lognormal becomes a symmetric bell on the log scale. Mean and median coincide; skewness collapses to ≈ 0. This is why <em>log-income</em>, <em>log-wealth</em>, and <em>log-population</em> are the standard objects of analysis whenever the underlying quantity is multiplicative.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 2 — Outliers, mean-median gap                        -->
+    <!-- ============================================================ -->
+    <section id="section-2" aria-labelledby="s2-heading">
+      <h2 id="s2-heading">2. Outliers and the mean–median gap</h2>
+      <p>
+        When a distribution is right-skewed because of outliers, the
+        <strong>mean is pulled above the median</strong> by those extreme values:
+        the median barely notices an outlier, but every extreme observation drags
+        the mean up. (This is why news outlets report
+        <em>median</em> household income, not mean.) A log transformation
+        compresses the upper tail and reduces the influence of those outliers,
+        so the distribution becomes more nearly normal and the
+        <strong>mean and median move back together</strong>. The shrinking gap
+        between them <em>is</em> the visible signature that the transformation
+        worked.
+      </p>
+
+      <div class="callout">
+        <strong>The chain to watch:</strong>
+        symmetric bulk → inject outliers →
+        mean &gt; median (right-skew) → apply log → mean ≈ median (approximately normal again).
+        Drag the "number of outliers" slider and watch the mean line slide away from the median line on the raw histogram, while staying put on the log histogram.
+      </div>
+
+      <div class="controls" role="group" aria-label="Section 2 controls">
+        <div class="control">
+          <label for="s2-mu">μ (bulk)
+            <output for="s2-mu" id="s2-mu-out">10.00</output>
+          </label>
+          <input type="range" id="s2-mu" min="8" max="12" step="0.1" value="10">
+        </div>
+        <div class="control">
+          <label for="s2-sigma">σ (bulk)
+            <output for="s2-sigma" id="s2-sigma-out">0.30</output>
+          </label>
+          <input type="range" id="s2-sigma" min="0.10" max="1.00" step="0.05" value="0.30">
+          <span class="hint">Start narrow so injected outliers stand out.</span>
+        </div>
+        <div class="control">
+          <label for="s2-n">Sample size n
+            <output for="s2-n" id="s2-n-out">100</output>
+          </label>
+          <input type="range" id="s2-n" min="50" max="5000" step="10" value="100">
+          <span class="hint">Small samples make individual outliers easy to spot.</span>
+        </div>
+        <div class="control">
+          <label for="s2-nout">Number of outliers
+            <output for="s2-nout" id="s2-nout-out">0</output>
+          </label>
+          <input type="range" id="s2-nout" min="0" max="20" step="1" value="0">
+          <span class="hint">Watch the mean line move on the raw histogram.</span>
+        </div>
+        <div class="control">
+          <label for="s2-mag">Outlier magnitude (× median)
+            <output for="s2-mag" id="s2-mag-out">100×</output>
+          </label>
+          <input type="range" id="s2-mag" min="2" max="1000" step="1" value="100">
+        </div>
+        <div class="control">
+          <span class="control-label" id="s2-side-label" style="font-weight:600;font-size:.9rem">Inject on</span>
+          <div class="radio-group" role="radiogroup" aria-labelledby="s2-side-label">
+            <label><input type="radio" name="s2-side" value="right" checked> Right tail</label>
+            <label><input type="radio" name="s2-side" value="left"> Left tail</label>
+            <label><input type="radio" name="s2-side" value="both"> Both</label>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label" style="font-weight:600;font-size:.9rem">&nbsp;</span>
+          <div class="button-row">
+            <button type="button" class="btn" id="s2-reseed">Reseed</button>
+          </div>
+        </div>
+      </div>
+
+      <h3>Where does each household sit? Where are the mean and median?</h3>
+      <div class="plot-grid plot-grid-2">
+        <figure>
+          <figcaption>
+            <strong>Raw scale.</strong>
+            Each dot is one household at its raw value.
+            With outliers = 0 the dots form a tight cluster and the mean (red) sits on top
+            of the median (green). As you inject outliers, isolated dots appear far to the
+            right and pull the mean line away from the median.
+          </figcaption>
+          <div id="s2-hist-raw" class="plot"
+               aria-label="Strip plot of raw values with vertical lines marking the mean and median"></div>
+        </figure>
+        <figure>
+          <figcaption>
+            <strong>Log scale.</strong>
+            Same households, plotted with <code>ln(value)</code> on the x-axis. The injected
+            outliers — same dots — sit much closer to the bulk on this scale, so the mean
+            line barely shifts and stays on top of the median.
+          </figcaption>
+          <div id="s2-hist-log" class="plot"
+               aria-label="Strip plot of log-transformed values with mean and median lines that essentially overlap"></div>
+        </figure>
+      </div>
+
+      <h3>The outlier rule — which households does it flag?</h3>
+      <div class="callout">
+        <strong>How the outlier rule works.</strong>
+        We draw the same households as dots, but now we color each one according to
+        a standard rule. The faint shaded rectangle marks the
+        <strong>typical range</strong>: it covers the middle 50% of the sample,
+        stretched outward by 1.5 box-widths on each side (this is
+        <em>Tukey's 1.5 × IQR rule</em>). Two dashed gray lines mark the edges.
+        Households whose value sits inside the typical range are
+        <span style="color:var(--c-blue);font-weight:600">small blue dots</span>;
+        any household that falls outside is a
+        <span style="color:var(--c-vermilion);font-weight:600">larger red dot</span>
+        — that is the household the rule flags as an <em>outlier</em>. To compare
+        scales, just count the red dots.
+      </div>
+      <div class="plot-grid plot-grid-2">
+        <figure>
+          <figcaption>
+            <strong>Raw scale.</strong>
+            As you inject outliers, dots that previously sat inside the typical range
+            push way to the right and turn red. The typical range itself barely moves,
+            because its width is set by the bulk's quartiles.
+          </figcaption>
+          <div id="s2-box-raw" class="plot plot-box"
+               aria-label="Strip plot of raw household values with dots colored blue inside Tukey's typical range and red outside it"></div>
+        </figure>
+        <figure>
+          <figcaption>
+            <strong>Log scale.</strong>
+            Most of the dots that were red on the raw scale are now blue —
+            the log transformation has pulled them back inside the typical range.
+            Far fewer households get flagged.
+          </figcaption>
+          <div id="s2-box-log" class="plot plot-box"
+               aria-label="Strip plot of log-transformed household values; far fewer dots are colored red on this scale"></div>
+        </figure>
+      </div>
+
+      <h3>The same households, summarized as a box plot</h3>
+      <p>
+        The same box-plot convention as Section 1: the shaded box covers the middle 50% of
+        households, the line inside is the median, and red dots beyond the whiskers are the
+        outliers per Tukey's rule. Watch the box stay anchored on the bulk while red outlier
+        dots stretch out as you inject outliers.
+      </p>
+      <div class="plot-grid plot-grid-2">
+        <figure>
+          <figcaption>
+            <strong>Raw scale.</strong>
+            With outliers injected, the box stays small (Q1 and Q3 hardly budge with a few
+            extreme values added to ~100 households), and red dots stretch far to the right
+            beyond the upper whisker.
+          </figcaption>
+          <div id="s2-bp-raw" class="plot plot-short"
+               aria-label="Horizontal box plot of raw household values with red outlier dots beyond the upper whisker"></div>
+        </figure>
+        <figure>
+          <figcaption>
+            <strong>Log scale.</strong>
+            The box opens up and the red outlier dots, though still flagged, sit much
+            closer to the upper whisker — the log transformation has compressed the
+            extremes.
+          </figcaption>
+          <div id="s2-bp-log" class="plot plot-short"
+               aria-label="Horizontal box plot of log-transformed household values; outlier dots are pulled closer to the box"></div>
+        </figure>
+      </div>
+
+      <div class="readout" aria-live="polite">
+        <table class="stat-table">
+          <thead>
+            <tr><th>Headline — mean vs median</th><th class="num">Raw scale</th><th class="num">Log scale</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Mean</td>
+              <td class="num" id="s2-mean-raw">—</td>
+              <td class="num" id="s2-mean-log">—</td></tr>
+            <tr><td>Median</td>
+              <td class="num" id="s2-median-raw">—</td>
+              <td class="num" id="s2-median-log">—</td></tr>
+            <tr class="headline"><td>Mean − median gap</td>
+              <td class="num" id="s2-gap-raw">—</td>
+              <td class="num" id="s2-gap-log">—</td></tr>
+          </tbody>
+        </table>
+
+        <table class="stat-table">
+          <thead>
+            <tr><th>Companion diagnostics</th><th class="num">Raw scale</th><th class="num">Log scale</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Sample skewness</td>
+              <td class="num" id="s2-skew-raw">—</td>
+              <td class="num" id="s2-skew-log">—</td></tr>
+            <tr><td>Outliers (Tukey 1.5·IQR rule)</td>
+              <td class="num" id="s2-out-raw">—</td>
+              <td class="num" id="s2-out-log">—</td></tr>
+            <tr><td>Spread of the sample</td>
+              <td class="num" id="s2-ratio-raw">—</td>
+              <td class="num" id="s2-ratio-log">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="takeaway">
+        <h3>Takeaway</h3>
+        <p>When a distribution is right-skewed because of outliers, the mean is dragged above the median. The log transformation compresses the upper tail and reduces the influence of those outliers, so the distribution becomes approximately normal and the mean and median move back together. The shrinking mean–median gap is the diagnostic that the transformation worked. <strong>Caveats:</strong> the transformation is asymmetric, so very small values close to zero can become <em>more</em> extreme on the log scale; and <code>log(0)</code> is undefined — use <code>log1p</code> or filter zeros before transforming.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 3 — Hockey stick                                     -->
+    <!-- ============================================================ -->
+    <section id="section-3" aria-labelledby="s3-heading">
+      <h2 id="s3-heading">3. The hockey stick: log of a time series</h2>
+      <p>
+        U.S. GDP per capita over the last two centuries looks like a
+        <strong>hockey stick</strong> on a linear axis: nearly flat for a hundred
+        years, then sharply curving up. That shape is misleading — the country
+        has been growing at roughly the <em>same percentage</em> each year. On a
+        log axis, constant percentage growth is a <strong>straight line</strong>.
+        The slope of log-GDP is the continuous growth rate, and the
+        <em>stability</em> of that slope tells you whether the growth rate itself
+        is steady or shifting.
+      </p>
+
+      <div class="callout">
+        <strong>A subtle distinction:</strong> in sections 1 and 2 we transform
+        the <em>data</em> (we compute <code>log(x)</code> and histogram the
+        result). Here we keep the data in dollars and transform the
+        <em>axis</em> (<code>yaxis.type = "log"</code>) — so hover values stay
+        readable as currency. For a strictly positive series the picture is the
+        same either way.
+      </div>
+
+      <div class="controls" role="group" aria-label="Section 3 controls">
+        <div class="control">
+          <span class="control-label" id="s3-axis-label" style="font-weight:600;font-size:.9rem">Y-axis scale</span>
+          <div class="radio-group" role="radiogroup" aria-labelledby="s3-axis-label">
+            <label><input type="radio" name="s3-axis" value="linear" checked> Linear</label>
+            <label><input type="radio" name="s3-axis" value="log"> Log</label>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label" style="font-weight:600;font-size:.9rem">Countries</span>
+          <div class="check-group">
+            <label><input type="checkbox" data-s3-country="USA" checked> USA</label>
+            <label><input type="checkbox" data-s3-country="Argentina"> Argentina</label>
+            <label><input type="checkbox" data-s3-country="Japan"> Japan</label>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label" style="font-weight:600;font-size:.9rem">Overlays</span>
+          <div class="check-group">
+            <label><input type="checkbox" id="s3-trend"> Fitted log-linear trend</label>
+            <label><input type="checkbox" id="s3-rolling"> Rolling growth-rate panel</label>
+          </div>
+        </div>
+        <div class="control">
+          <label for="s3-window">Rolling-rate window (years)
+            <output for="s3-window" id="s3-window-out">10</output>
+          </label>
+          <input type="range" id="s3-window" min="5" max="25" step="1" value="10">
+        </div>
+      </div>
+
+      <figure>
+        <figcaption>GDP per capita (2011 US$, Maddison Project Database 2020)</figcaption>
+        <div id="s3-plot-main" class="plot plot-tall"
+             aria-label="Time series of GDP per capita for the selected countries"></div>
+      </figure>
+
+      <figure id="s3-rolling-fig" hidden>
+        <figcaption>Rolling annualized growth rate (computed as (P(t)/P(t−w))^(1/w) − 1)</figcaption>
+        <div id="s3-plot-rolling" class="plot plot-short"
+             aria-label="Rolling annualized growth rate for the selected countries"></div>
+      </figure>
+
+      <div class="readout" aria-live="polite">
+        <p id="s3-summary" class="callout" style="border-left-color: var(--c-vermilion);">—</p>
+        <table class="stat-table">
+          <thead>
+            <tr><th>Country</th><th class="num">Annualized growth (1820–2020)</th><th class="num">R² of log-linear fit</th></tr>
+          </thead>
+          <tbody id="s3-stats-body">
+            <!-- filled by app.js -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="takeaway">
+        <h3>Takeaway</h3>
+        <p>On a linear axis, a hockey stick can mean either an exploding growth rate <em>or</em> a steady percentage rate that just compounds for long enough. The log axis disambiguates: a straight line means a stable growth rate, and the slope itself <em>is</em> that rate. When the line bends, the rate is changing — Argentina bends downward (the divergence story), Japan bends from very steep catch-up to flat (post-1990 stagnation), the United States stays remarkably straight.</p>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>
+        <a href="../">← Back to all apps</a> ·
+        <a href="https://github.com/quarcs-lab/apps4statistics">Source on GitHub</a> ·
+        GDP data: Bolt &amp; van Zanden, <em>Maddison Project Database 2020</em>, University of Groningen.
+      </p>
+    </footer>
+  </main>
+</body>
+</html>

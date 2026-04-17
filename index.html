@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interactive Apps to Learn Basic Concepts in Statistics</title>
+  <meta name="description" content="A growing collection of interactive dashboards for teaching basic concepts in statistics.">
+  <meta property="og:title" content="Interactive Apps to Learn Basic Concepts in Statistics">
+  <meta property="og:description" content="A growing collection of interactive dashboards for teaching basic concepts in statistics.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#apps">Skip to apps</a>
+
+  <main class="site">
+    <header class="site-header">
+      <h1>Interactive Apps to Learn Basic Concepts in Statistics</h1>
+      <p class="lead">
+        A growing collection of small, self-contained dashboards designed to make
+        the core ideas of statistics tangible. Each app is built around one concept,
+        runs entirely in your browser, and invites you to explore — drag a slider,
+        flip a switch, watch the picture change.
+      </p>
+    </header>
+
+    <section id="apps" aria-labelledby="apps-heading">
+      <h2 id="apps-heading">Available apps</h2>
+
+      <ul class="card-grid">
+        <li>
+          <a class="card" href="./log-transformations/">
+            <div class="card-thumb" aria-hidden="true">
+              <svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+                <!-- Hockey-stick curve in blue -->
+                <path d="M10,90 Q 70,90 110,70 T 190,12"
+                      fill="none" stroke="#0072B2" stroke-width="3" stroke-linecap="round"/>
+                <!-- Straight log-line in vermilion -->
+                <path d="M10,82 L 190,18"
+                      fill="none" stroke="#D55E00" stroke-width="3"
+                      stroke-linecap="round" stroke-dasharray="6 4"/>
+                <!-- Axes -->
+                <path d="M10,10 L 10,92 L 195,92"
+                      fill="none" stroke="#1a1a1a" stroke-width="1.2"/>
+              </svg>
+            </div>
+            <h2>Log Transformations</h2>
+            <p>How a log transformation tames skewed distributions, pulls in outliers, and turns a hockey-stick time series into a straight line.</p>
+            <span class="card-cta">Open dashboard &rarr;</span>
+          </a>
+        </li>
+      </ul>
+
+      <p class="small">More apps coming soon. Suggestions and contributions welcome.</p>
+    </section>
+
+    <footer class="site-footer">
+      <p>
+        <a href="https://github.com/quarcs-lab/apps4statistics">Source on GitHub</a> ·
+        Released under the MIT License
+      </p>
+    </footer>
+  </main>
+</body>
+</html>
